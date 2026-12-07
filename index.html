@@ -1,0 +1,1465 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StudyMate - Ứng dụng hỗ trợ sinh viên tự học | Nhóm 1 - PTIT</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        navy: {
+                            800: '#172E5B',
+                            900: '#102142',
+                        },
+                        brand: {
+                            50: '#EFF6FF',
+                            100: '#DBEAFE',
+                            500: '#3B82F6',
+                            600: '#2563EB',
+                            700: '#1D4ED8',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F4F7FB;
+            color: #0F172A;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Hiệu ứng lật thẻ 3D mượt mà */
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+        .transform-style-3d {
+            transform-style: preserve-3d;
+            transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .backface-hidden {
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+        .rotate-y-180 {
+            transform: rotateY(180deg);
+        }
+
+        /* Vòng tròn tiến độ SVG */
+        .progress-ring-circle {
+            transition: stroke-dashoffset 0.35s linear;
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+
+        /* Ẩn thanh cuộn ngang nhưng vẫn cuộn được */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Hiệu ứng xuất hiện nhẹ nhàng */
+        @keyframes fadeSlideUp {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .animate-tab {
+            animation: fadeSlideUp 0.3s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Banner thông báo nhắc nhở / Toast hệ thống -->
+    <div id="toast-container" class="fixed top-20 right-4 left-4 md:left-auto md:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Thanh điều hướng trên cùng (Top Header Navigation - Chuẩn thiết kế Slide & Mobile/Desktop) -->
+    <header class="bg-navy-900 text-white sticky top-0 z-40 shadow-md">
+        <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
+            <!-- Logo thương hiệu StudyMate -->
+            <button onclick="switchTab('dashboard')" class="flex items-center gap-2.5 text-left group focus:outline-none">
+                <div class="w-9 h-9 rounded-xl bg-brand-500 flex items-center justify-center shadow-inner group-hover:bg-brand-600 transition">
+                    <i data-lucide="graduation-cap" class="w-5 h-5 text-white"></i>
+                </div>
+                <div>
+                    <span class="font-extrabold text-lg tracking-tight block leading-none">StudyMate</span>
+                    <span class="text-[11px] text-blue-200 font-medium">PTIT • SKD1102 - Nhóm 1</span>
+                </div>
+            </button>
+
+            <!-- Menu điều hướng Desktop -->
+            <nav class="hidden md:flex items-center gap-1 bg-navy-800/80 p-1 rounded-xl border border-white/10">
+                <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2">
+                    <i data-lucide="home" class="w-4 h-4"></i> Trang chủ
+                </button>
+                <button onclick="switchTab('flashcard')" data-tab="flashcard" class="nav-btn px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2">
+                    <i data-lucide="layers" class="w-4 h-4"></i> Flashcard
+                </button>
+                <button onclick="switchTab('pomodoro')" data-tab="pomodoro" class="nav-btn px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2">
+                    <i data-lucide="timer" class="w-4 h-4"></i> Pomodoro
+                </button>
+                <button onclick="switchTab('schedule')" data-tab="schedule" class="nav-btn px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2">
+                    <i data-lucide="calendar-clock" class="w-4 h-4"></i> Lịch ôn tập
+                </button>
+            </nav>
+
+            <!-- Huy hiệu chuỗi ngày học (Study Streak) -->
+            <div class="flex items-center gap-2">
+                <div class="bg-amber-500/20 border border-amber-400/30 text-amber-300 px-3 py-1.5 rounded-full flex items-center gap-1.5 text-xs sm:text-sm font-bold" title="Chuỗi ngày học liên tiếp">
+                    <i data-lucide="flame" class="w-4 h-4 text-amber-400 fill-amber-400"></i>
+                    <span id="header-streak">5 ngày</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Nội dung chính -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 pt-6 pb-24 md:pb-10">
+        
+        <!-- ========================================== -->
+        <!-- TAB 1: TRANG CHỦ (DASHBOARD)               -->
+        <!-- ========================================== -->
+        <section id="tab-dashboard" class="tab-content animate-tab space-y-6">
+            <!-- Lời chào sinh viên -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-wider text-brand-600 mb-1">01 / DASHBOARD • TỔNG QUAN HỌC TẬP</p>
+                    <h1 class="text-2xl sm:text-3xl font-extrabold text-navy-900">Chào bạn! Hôm nay học gì?</h1>
+                    <p class="text-slate-500 text-sm mt-0.5">Một chút tiến bộ mỗi ngày sẽ tạo nên sự khác biệt lớn.</p>
+                </div>
+                <div class="flex items-center gap-2 self-start sm:self-center">
+                    <button onclick="resetDemoData()" class="text-xs text-slate-500 hover:text-brand-600 bg-white border border-slate-200 px-3 py-2 rounded-xl font-medium transition flex items-center gap-1.5 shadow-sm">
+                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Khôi phục dữ liệu mẫu
+                    </button>
+                </div>
+            </div>
+
+            <!-- Thẻ Mục tiêu hôm nay (Daily Study Goal) -->
+            <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-blue-100 relative overflow-hidden">
+                <div class="absolute right-0 top-0 w-40 h-40 bg-brand-50 rounded-full -mr-16 -mt-16 pointer-events-none"></div>
+                <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+                    <div class="space-y-2 flex-1">
+                        <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-brand-50 text-brand-700 text-xs font-bold">
+                            <i data-lucide="target" class="w-3.5 h-3.5"></i> MỤC TIÊU HÔM NAY
+                        </div>
+                        <h2 class="text-lg sm:text-xl font-bold text-navy-900" id="goal-summary-text">
+                            Hoàn thành 1/3 phiên Pomodoro • Ôn 4/15 thẻ Flashcard
+                        </h2>
+                        <!-- Thanh tiến độ -->
+                        <div class="pt-1">
+                            <div class="flex justify-between text-xs font-semibold text-slate-500 mb-1.5">
+                                <span>Tiến độ hoàn thành trong ngày</span>
+                                <span id="goal-percent-label" class="text-brand-600 font-bold">30%</span>
+                            </div>
+                            <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+                                <div id="goal-progress-bar" class="h-full bg-gradient-to-r from-brand-500 to-navy-800 rounded-full transition-all duration-500" style="width: 30%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Chỉ số chi tiết -->
+                    <div class="grid grid-cols-3 gap-3 sm:gap-4 shrink-0">
+                        <div class="bg-blue-50/70 border border-blue-100 rounded-xl p-3 text-center">
+                            <div class="text-xl sm:text-2xl font-extrabold text-brand-600" id="stat-pomodoro">1/3</div>
+                            <div class="text-[11px] font-semibold text-slate-600 mt-0.5">Phiên học</div>
+                        </div>
+                        <div class="bg-emerald-50/70 border border-emerald-100 rounded-xl p-3 text-center">
+                            <div class="text-xl sm:text-2xl font-extrabold text-emerald-600" id="stat-flashcard">4/15</div>
+                            <div class="text-[11px] font-semibold text-slate-600 mt-0.5">Thẻ đã thuộc</div>
+                        </div>
+                        <div class="bg-amber-50/70 border border-amber-100 rounded-xl p-3 text-center">
+                            <div class="text-xl sm:text-2xl font-extrabold text-amber-600" id="stat-streak">5</div>
+                            <div class="text-[11px] font-semibold text-slate-600 mt-0.5">Chuỗi ngày</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3 Thẻ lối tắt tính năng chính (Bám sát Slide 11 & Hình 2 báo cáo) -->
+            <div>
+                <h3 class="text-sm font-bold text-slate-500 uppercase tracking-wider mb-3">Công cụ học tập cốt lõi</h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <!-- Lối tắt 1: Flashcard -->
+                    <div onclick="switchTab('flashcard')" class="bg-white hover:bg-blue-50/40 rounded-2xl p-5 border border-slate-200/80 hover:border-brand-300 shadow-sm hover:shadow-md transition cursor-pointer group flex flex-col justify-between">
+                        <div>
+                            <div class="w-11 h-11 rounded-xl bg-emerald-500 text-white flex items-center justify-center mb-4 shadow-sm group-hover:scale-105 transition">
+                                <i data-lucide="layers" class="w-6 h-6"></i>
+                            </div>
+                            <h4 class="text-lg font-bold text-navy-900">Flashcard</h4>
+                            <p class="text-sm text-slate-500 mt-1">Ôn tập chủ động qua thẻ câu hỏi – đáp án 3D, ghi nhớ kiến thức nhanh.</p>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-brand-600 font-semibold text-sm">
+                            <span>Mở tính năng</span>
+                            <i data-lucide="arrow-right" class="w-4 h-4 group-hover:translate-x-1 transition"></i>
+                        </div>
+                    </div>
+
+                    <!-- Lối tắt 2: Pomodoro -->
+                    <div onclick="switchTab('pomodoro')" class="bg-white hover:bg-blue-50/40 rounded-2xl p-5 border border-slate-200/80 hover:border-brand-300 shadow-sm hover:shadow-md transition cursor-pointer group flex flex-col justify-between">
+                        <div>
+                            <div class="w-11 h-11 rounded-xl bg-brand-500 text-white flex items-center justify-center mb-4 shadow-sm group-hover:scale-105 transition">
+                                <i data-lucide="timer" class="w-6 h-6"></i>
+                            </div>
+                            <h4 class="text-lg font-bold text-navy-900">Pomodoro</h4>
+                            <p class="text-sm text-slate-500 mt-1">Tập trung 25 phút học sâu, nghỉ ngắn 5 phút giúp tối ưu năng suất.</p>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-brand-600 font-semibold text-sm">
+                            <span>Mở tính năng</span>
+                            <i data-lucide="arrow-right" class="w-4 h-4 group-hover:translate-x-1 transition"></i>
+                        </div>
+                    </div>
+
+                    <!-- Lối tắt 3: Lịch ôn tập -->
+                    <div onclick="switchTab('schedule')" class="bg-white hover:bg-blue-50/40 rounded-2xl p-5 border border-slate-200/80 hover:border-brand-300 shadow-sm hover:shadow-md transition cursor-pointer group flex flex-col justify-between">
+                        <div>
+                            <div class="w-11 h-11 rounded-xl bg-amber-500 text-white flex items-center justify-center mb-4 shadow-sm group-hover:scale-105 transition">
+                                <i data-lucide="calendar-check" class="w-6 h-6"></i>
+                            </div>
+                            <h4 class="text-lg font-bold text-navy-900">Lịch ôn tập</h4>
+                            <p class="text-sm text-slate-500 mt-1">Lập kế hoạch theo môn học và bật nhắc bài đúng lúc, tránh học dồn.</p>
+                        </div>
+                        <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-brand-600 font-semibold text-sm">
+                            <span>Mở tính năng</span>
+                            <i data-lucide="arrow-right" class="w-4 h-4 group-hover:translate-x-1 transition"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Danh sách nội dung cần ôn tập hôm nay (Upcoming Today) -->
+            <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h3 class="text-base sm:text-lg font-bold text-navy-900">Nội dung cần ôn hôm nay</h3>
+                        <p class="text-xs text-slate-500">Đồng bộ trực tiếp từ Lịch ôn tập của bạn</p>
+                    </div>
+                    <button onclick="switchTab('schedule')" class="text-xs sm:text-sm font-semibold text-brand-600 hover:text-brand-700 flex items-center gap-1">
+                        Xem tất cả <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                    </button>
+                </div>
+                <div id="dashboard-upcoming-list" class="space-y-3">
+                    <!-- Render động bằng JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- TAB 2: FLASHCARD (GHI NHỚ CHỦ ĐỘNG)        -->
+        <!-- ========================================== -->
+        <section id="tab-flashcard" class="tab-content hidden animate-tab space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-wider text-brand-600 mb-1">02 / ACTIVE RECALL • GHI NHỚ CHỦ ĐỘNG</p>
+                    <h1 class="text-2xl sm:text-3xl font-extrabold text-navy-900">Flashcard — Tự kiểm tra kiến thức</h1>
+                    <p class="text-slate-500 text-sm mt-0.5">Chọn bộ thẻ → Xem câu hỏi → Tự trả lời → Lật thẻ kiểm tra đáp án.</p>
+                </div>
+                <button onclick="openAddCardModal()" class="bg-brand-600 hover:bg-brand-700 text-white px-4 py-2.5 rounded-xl font-semibold text-sm shadow-sm transition flex items-center gap-2 self-start sm:self-center">
+                    <i data-lucide="plus-circle" class="w-4 h-4"></i> Tạo thẻ mới
+                </button>
+            </div>
+
+            <!-- Bộ chọn môn học -->
+            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5 flex-1">
+                    <span class="text-sm font-bold text-navy-900 whitespace-nowrap">Bộ thẻ môn học:</span>
+                    <select id="deck-selector" onchange="changeDeck(this.value)" class="w-full sm:max-w-md bg-slate-50 border border-slate-200 text-navy-900 text-sm font-semibold rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        <!-- Render động -->
+                    </select>
+                </div>
+                <div class="flex items-center justify-between sm:justify-end gap-4 text-xs font-semibold">
+                    <span class="text-slate-500">Thẻ hiện tại: <strong id="card-counter" class="text-navy-900 text-sm">1 / 6</strong></span>
+                    <span class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-lg">
+                        Đã thuộc: <strong id="deck-mastered-count">0</strong> thẻ
+                    </span>
+                </div>
+            </div>
+
+            <!-- Khu vực thẻ lật 3D chính -->
+            <div class="max-w-2xl mx-auto">
+                <div class="perspective-1000 w-full h-72 sm:h-80 cursor-pointer select-none" onclick="flipCard()">
+                    <div id="flashcard-inner" class="relative w-full h-full transform-style-3d">
+                        
+                        <!-- MẶT TRƯỚC: CÂU HỎI -->
+                        <div class="absolute inset-0 backface-hidden bg-white rounded-3xl border-2 border-brand-200 shadow-lg p-6 sm:p-8 flex flex-col justify-between">
+                            <div class="flex items-center justify-between">
+                                <span class="px-3 py-1 rounded-lg bg-brand-50 text-brand-700 text-xs font-extrabold tracking-wide uppercase">
+                                    CÂU HỎI
+                                </span>
+                                <span id="card-status-badge" class="text-xs font-semibold text-slate-400 flex items-center gap-1">
+                                    <i data-lucide="circle" class="w-3.5 h-3.5"></i> Chưa thuộc
+                                </span>
+                            </div>
+                            
+                            <div class="my-auto text-center px-2">
+                                <p id="card-question-text" class="text-lg sm:text-2xl font-bold text-navy-900 leading-relaxed">
+                                    Mô hình phát triển nhóm của Bruce W. Tuckman gồm 5 giai đoạn nào?
+                                </p>
+                            </div>
+
+                            <div class="flex items-center justify-center">
+                                <span class="inline-flex items-center gap-2 text-brand-600 font-semibold text-sm bg-brand-50/80 px-4 py-2 rounded-xl">
+                                    <i data-lucide="refresh-cw" class="w-4 h-4"></i> Chạm vào thẻ hoặc bấm "Lật thẻ" để xem đáp án
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- MẶT SAU: ĐÁP ÁN -->
+                        <div class="absolute inset-0 backface-hidden rotate-y-180 bg-gradient-to-br from-navy-900 to-brand-700 text-white rounded-3xl shadow-lg p-6 sm:p-8 flex flex-col justify-between">
+                            <div class="flex items-center justify-between">
+                                <span class="px-3 py-1 rounded-lg bg-white/15 text-blue-100 text-xs font-extrabold tracking-wide uppercase">
+                                    ĐÁP ÁN GỢI Ý
+                                </span>
+                                <span class="text-xs text-blue-200 font-medium">Bấm để quay lại câu hỏi</span>
+                            </div>
+
+                            <div class="my-auto text-center px-2 overflow-y-auto max-h-44">
+                                <p id="card-answer-text" class="text-base sm:text-xl font-medium text-white leading-relaxed">
+                                    1. Hình thành (Forming) → 2. Bão táp (Storming) → 3. Chuẩn hóa (Norming) → 4. Thành công (Performing) → 5. Kết thúc (Adjourning).
+                                </p>
+                            </div>
+
+                            <div class="flex items-center justify-center">
+                                <span class="inline-flex items-center gap-2 text-white/90 font-semibold text-xs bg-white/10 px-4 py-2 rounded-xl">
+                                    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-300"></i> Hãy đánh dấu "Đã thuộc" nếu bạn trả lời đúng!
+                                </span>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- Thanh điều khiển Flashcard -->
+                <div class="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <button onclick="prevCard()" class="bg-white hover:bg-slate-50 text-navy-900 border border-slate-200 py-3 px-4 rounded-xl font-semibold text-sm transition flex items-center justify-center gap-2 shadow-sm">
+                        <i data-lucide="arrow-left" class="w-4 h-4"></i> Thẻ trước
+                    </button>
+                    <button onclick="flipCard()" class="bg-brand-600 hover:bg-brand-700 text-white py-3 px-4 rounded-xl font-semibold text-sm transition flex items-center justify-center gap-2 shadow-sm">
+                        <i data-lucide="repeat" class="w-4 h-4"></i> Lật thẻ
+                    </button>
+                    <button onclick="toggleMasteredCard()" id="btn-mark-mastered" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 py-3 px-4 rounded-xl font-semibold text-sm transition flex items-center justify-center gap-2 shadow-sm">
+                        <i data-lucide="check" class="w-4 h-4"></i> Đã thuộc
+                    </button>
+                    <button onclick="nextCard()" class="bg-white hover:bg-slate-50 text-navy-900 border border-slate-200 py-3 px-4 rounded-xl font-semibold text-sm transition flex items-center justify-center gap-2 shadow-sm">
+                        Thẻ tiếp <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- Nút trộn thẻ -->
+                <div class="mt-3 flex justify-center">
+                    <button onclick="shuffleDeck()" class="text-xs font-semibold text-slate-500 hover:text-brand-600 py-2 px-4 rounded-lg hover:bg-white transition flex items-center gap-1.5">
+                        <i data-lucide="shuffle" class="w-3.5 h-3.5"></i> Trộn ngẫu nhiên bộ thẻ (Shuffle)
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- TAB 3: POMODORO (TẬP TRUNG HỌC TẬP)         -->
+        <!-- ========================================== -->
+        <section id="tab-pomodoro" class="tab-content hidden animate-tab space-y-6">
+            <div>
+                <p class="text-xs font-bold uppercase tracking-wider text-brand-600 mb-1">03 / FOCUS MODE • DUY TRÌ TẬP TRUNG</p>
+                <h1 class="text-2xl sm:text-3xl font-extrabold text-navy-900">Pomodoro — Dành trọn một phiên cho việc học</h1>
+                <p class="text-slate-500 text-sm mt-0.5">Chia nhỏ thời gian học thành phiên 25 phút tập trung cao độ và 5 phút nghỉ ngơi.</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <!-- Cột trái: Đồng hồ Pomodoro chính -->
+                <div class="lg:col-span-7 bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200/80 flex flex-col items-center text-center">
+                    
+                    <!-- Chọn chế độ Phiên học / Nghỉ ngắn -->
+                    <div class="inline-flex bg-slate-100 p-1 rounded-xl mb-6">
+                        <button onclick="setPomodoroMode('focus')" id="mode-focus-btn" class="px-4 py-2 rounded-lg text-sm font-bold transition bg-brand-600 text-white shadow-sm">
+                            Phiên học (25:00)
+                        </button>
+                        <button onclick="setPomodoroMode('break')" id="mode-break-btn" class="px-4 py-2 rounded-lg text-sm font-bold transition text-slate-600 hover:text-navy-900">
+                            Nghỉ ngắn (05:00)
+                        </button>
+                    </div>
+
+                    <!-- Vòng tròn tiến độ thời gian thực -->
+                    <div class="relative w-60 h-60 sm:w-64 sm:h-64 flex items-center justify-center my-2">
+                        <svg class="w-full h-full" viewBox="0 0 220 220">
+                            <circle cx="110" cy="110" r="96" fill="none" stroke="#E2E8F0" stroke-width="12" />
+                            <circle id="pomodoro-ring" class="progress-ring-circle" cx="110" cy="110" r="96" fill="none" stroke="#2563EB" stroke-width="12" stroke-linecap="round" stroke-dasharray="603.19" stroke-dashoffset="0" />
+                        </svg>
+                        <div class="absolute inset-0 flex flex-col items-center justify-center">
+                            <span id="pomodoro-status-tag" class="text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-blue-50 text-brand-600 mb-1">
+                                Sẵn sàng học
+                            </span>
+                            <div id="pomodoro-time-display" class="text-5xl sm:text-6xl font-extrabold text-navy-900 tracking-tight tabular-nums">
+                                25:00
+                            </div>
+                            <span id="pomodoro-percent-text" class="text-xs font-medium text-slate-400 mt-1">100% thời gian còn lại</span>
+                        </div>
+                    </div>
+
+                    <!-- Nhiệm vụ đang thực hiện -->
+                    <div class="w-full max-w-md mt-4 mb-6">
+                        <label class="block text-left text-xs font-bold text-slate-500 uppercase mb-1.5">Nhiệm vụ đang tập trung:</label>
+                        <div class="relative">
+                            <input type="text" id="pomodoro-task-input" value="Ôn tập chương 2 - Xác suất thống kê" class="w-full bg-blue-50/60 border border-blue-200 text-navy-900 font-semibold text-sm rounded-xl pl-10 pr-4 py-3 focus:outline-none focus:ring-2 focus:ring-brand-500" placeholder="Nhập nội dung bạn đang học...">
+                            <i data-lucide="book-open" class="w-4 h-4 text-brand-600 absolute left-3.5 top-3.5"></i>
+                        </div>
+                    </div>
+
+                    <!-- Nút điều khiển -->
+                    <div class="flex flex-wrap items-center justify-center gap-3 w-full">
+                        <button onclick="togglePomodoroTimer()" id="pomodoro-start-btn" class="bg-brand-600 hover:bg-brand-700 text-white px-7 py-3.5 rounded-xl font-bold text-sm shadow-md transition flex items-center gap-2">
+                            <i data-lucide="play" class="w-4 h-4 fill-current"></i> Bắt đầu
+                        </button>
+                        <button onclick="resetPomodoroTimer()" class="bg-slate-100 hover:bg-slate-200 text-navy-900 px-5 py-3.5 rounded-xl font-bold text-sm transition flex items-center gap-2">
+                            <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Đặt lại
+                        </button>
+                        <button onclick="completeSessionEarly()" title="Mô phỏng hoàn thành nhanh phiên học khi thuyết trình demo" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-4 py-3.5 rounded-xl font-semibold text-xs transition flex items-center gap-1.5">
+                            <i data-lucide="fast-forward" class="w-4 h-4"></i> Hoàn thành ngay (Demo)
+                        </button>
+                    </div>
+
+                    <!-- Cycle Tracker -->
+                    <div class="mt-6 pt-5 border-t border-slate-100 w-full flex items-center justify-between text-xs text-slate-500">
+                        <span class="font-semibold">Chu kỳ hôm nay (Cycle Tracker):</span>
+                        <div id="cycle-dots" class="flex items-center gap-2">
+                            <!-- Render động các chấm chu kỳ -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Cột phải: Nhịp học đề xuất & Chọn nhanh nhiệm vụ -->
+                <div class="lg:col-span-5 space-y-4">
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
+                        <h3 class="text-base font-bold text-navy-900 mb-3">Nhịp học đề xuất</h3>
+                        <div class="space-y-3">
+                            <div onclick="setPomodoroMode('focus')" class="p-3.5 rounded-xl bg-blue-50/70 border border-blue-100 flex items-center gap-3.5 cursor-pointer hover:bg-blue-100/60 transition">
+                                <div class="w-10 h-10 rounded-xl bg-brand-600 text-white font-bold flex items-center justify-center shrink-0">25'</div>
+                                <div>
+                                    <div class="font-bold text-navy-900 text-sm">25 phút Tập trung học</div>
+                                    <div class="text-xs text-slate-500">Tắt thông báo, tập trung giải quyết 1 mục tiêu duy nhất.</div>
+                                </div>
+                            </div>
+                            <div onclick="setPomodoroMode('break')" class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-100 flex items-center gap-3.5 cursor-pointer hover:bg-emerald-100/60 transition">
+                                <div class="w-10 h-10 rounded-xl bg-emerald-500 text-white font-bold flex items-center justify-center shrink-0">05'</div>
+                                <div>
+                                    <div class="font-bold text-navy-900 text-sm">5 phút Nghỉ ngắn</div>
+                                    <div class="text-xs text-slate-500">Thư giãn mắt, uống nước để tái tạo năng lượng não bộ.</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
+                        <h3 class="text-base font-bold text-navy-900 mb-2">Chọn nhanh nhiệm vụ học</h3>
+                        <p class="text-xs text-slate-500 mb-3">Bấm để gán vào bộ đếm Pomodoro:</p>
+                        <div class="space-y-2" id="quick-pomodoro-tasks">
+                            <button onclick="selectQuickTask('Ôn tập chương 2 - Xác suất thống kê')" class="w-full text-left p-2.5 rounded-xl border border-slate-200 hover:border-brand-400 hover:bg-blue-50/40 text-xs font-semibold text-navy-900 transition flex items-center justify-between">
+                                <span>📘 Ôn tập chương 2 - Xác suất thống kê</span>
+                                <i data-lucide="arrow-up-left" class="w-3.5 h-3.5 text-slate-400"></i>
+                            </button>
+                            <button onclick="selectQuickTask('Tổng hợp mô hình Tuckman & Lewin (SKD1102)')" class="w-full text-left p-2.5 rounded-xl border border-slate-200 hover:border-brand-400 hover:bg-blue-50/40 text-xs font-semibold text-navy-900 transition flex items-center justify-between">
+                                <span>🤝 Tổng hợp mô hình Tuckman & Lewin (SKD1102)</span>
+                                <i data-lucide="arrow-up-left" class="w-3.5 h-3.5 text-slate-400"></i>
+                            </button>
+                            <button onclick="selectQuickTask('Luyện tập câu lệnh SQL - Cơ sở dữ liệu')" class="w-full text-left p-2.5 rounded-xl border border-slate-200 hover:border-brand-400 hover:bg-blue-50/40 text-xs font-semibold text-navy-900 transition flex items-center justify-between">
+                                <span>💻 Luyện tập câu lệnh SQL - Cơ sở dữ liệu</span>
+                                <i data-lucide="arrow-up-left" class="w-3.5 h-3.5 text-slate-400"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- TAB 4: LỊCH ÔN TẬP (STUDY SCHEDULE)        -->
+        <!-- ========================================== -->
+        <section id="tab-schedule" class="tab-content hidden animate-tab space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-wider text-brand-600 mb-1">04 / REVIEW PLAN • DUY TRÌ THÓI QUEN</p>
+                    <h1 class="text-2xl sm:text-3xl font-extrabold text-navy-900">Lịch ôn tập — Biến việc học thành thói quen</h1>
+                    <p class="text-slate-500 text-sm mt-0.5">Tạo nhắc lịch theo môn học và thời gian mong muốn; hạn chế quên bài.</p>
+                </div>
+                <button onclick="openAddScheduleModal()" class="bg-brand-600 hover:bg-brand-700 text-white px-4 py-2.5 rounded-xl font-semibold text-sm shadow-sm transition flex items-center gap-2 self-start sm:self-center">
+                    <i data-lucide="plus" class="w-4 h-4"></i> Thêm lịch ôn tập
+                </button>
+            </div>
+
+            <!-- Thanh chọn ngày trong tuần (Weekly Overview - Chuẩn Hình 5 báo cáo) -->
+            <div class="bg-navy-900 text-white rounded-2xl p-4 sm:p-5 shadow-sm">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-xs font-bold uppercase tracking-wider text-blue-200">Lịch trình tuần này</span>
+                    <span id="selected-date-label" class="text-xs font-semibold bg-white/10 px-3 py-1 rounded-full">Hôm nay</span>
+                </div>
+                <div class="grid grid-cols-7 gap-1.5 sm:gap-3" id="week-days-bar">
+                    <!-- Render động 7 ngày -->
+                </div>
+            </div>
+
+            <!-- Danh sách lịch ôn tập chi tiết -->
+            <div class="space-y-3" id="schedule-list-container">
+                <!-- Render động các thẻ lịch -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Thanh điều hướng dưới cùng cho Mobile (Bottom Navigation Bar) -->
+    <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-40 px-2 py-1.5 shadow-lg">
+        <div class="grid grid-cols-4 gap-1">
+            <button onclick="switchTab('dashboard')" data-tab="dashboard" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-semibold transition">
+                <i data-lucide="home" class="w-5 h-5 mb-0.5"></i>
+                <span>Trang chủ</span>
+            </button>
+            <button onclick="switchTab('flashcard')" data-tab="flashcard" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-semibold transition">
+                <i data-lucide="layers" class="w-5 h-5 mb-0.5"></i>
+                <span>Flashcard</span>
+            </button>
+            <button onclick="switchTab('pomodoro')" data-tab="pomodoro" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-semibold transition">
+                <i data-lucide="timer" class="w-5 h-5 mb-0.5"></i>
+                <span>Pomodoro</span>
+            </button>
+            <button onclick="switchTab('schedule')" data-tab="schedule" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-semibold transition">
+                <i data-lucide="calendar-clock" class="w-5 h-5 mb-0.5"></i>
+                <span>Lịch ôn tập</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- ========================================== -->
+    <!-- MODAL: THÊM THẺ FLASHCARD MỚI              -->
+    <!-- ========================================== -->
+    <div id="modal-add-card" class="fixed inset-0 bg-navy-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl animate-tab">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-extrabold text-navy-900">Tạo thẻ Flashcard mới</h3>
+                <button onclick="closeModal('modal-add-card')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="handleAddCard(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Thuộc bộ môn học</label>
+                    <select id="new-card-deck" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-navy-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        <!-- Render động -->
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Mặt trước (Câu hỏi / Khái niệm)</label>
+                    <textarea id="new-card-question" required rows="3" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-navy-900 focus:outline-none focus:ring-2 focus:ring-brand-500" placeholder="Ví dụ: Ma trận RACI gồm những vai trò nào?"></textarea>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Mặt sau (Đáp án chi tiết)</label>
+                    <textarea id="new-card-answer" required rows="3" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-navy-900 focus:outline-none focus:ring-2 focus:ring-brand-500" placeholder="Nhập câu trả lời..."></textarea>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('modal-add-card')" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Hủy</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-brand-600 hover:bg-brand-700 text-white shadow-sm">Lưu thẻ mới</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODAL: THÊM LỊCH ÔN TẬP MỚI                -->
+    <!-- ========================================== -->
+    <div id="modal-add-schedule" class="fixed inset-0 bg-navy-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl animate-tab">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-extrabold text-navy-900">Thêm lịch ôn tập mới</h3>
+                <button onclick="closeModal('modal-add-schedule')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="handleAddSchedule(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Tên môn học / Chương</label>
+                    <input type="text" id="sched-subject" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-navy-900 focus:outline-none focus:ring-2 focus:ring-brand-500" placeholder="Ví dụ: Kinh tế vi mô - Chương 3">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Nội dung cần ôn tập</label>
+                    <input type="text" id="sched-topic" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm text-navy-900 focus:outline-none focus:ring-2 focus:ring-brand-500" placeholder="Ví dụ: Ôn Flashcard 20 thẻ & làm bài tập">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Ngày ôn tập</label>
+                        <select id="sched-day" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-semibold text-navy-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                            <!-- Render động -->
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Giờ nhắc nhở</label>
+                        <input type="time" id="sched-time" required value="20:00" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-semibold text-navy-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Mức độ ưu tiên (Eisenhower)</label>
+                    <select id="sched-priority" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-navy-900 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        <option value="high">🔴 Cao (Quan trọng & Khẩn cấp)</option>
+                        <option value="medium" selected>🟡 Trung bình (Lên kế hoạch ôn)</option>
+                        <option value="low">🔵 Cơ bản (Ôn tập bổ sung)</option>
+                    </select>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('modal-add-schedule')" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Hủy</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-brand-600 hover:bg-brand-700 text-white shadow-sm">Lưu lịch ôn</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- LOGIC JAVASCRIPT (STATE & INTERACTIVITY)   -->
+    <!-- ========================================== -->
+    <script>
+        // ==========================================
+        // 1. DỮ LIỆU MẪU BÁM SÁT BÁO CÁO NHÓM 1 PTIT
+        // ==========================================
+        const DEFAULT_DATA = {
+            streak: 5,
+            pomodoroCompleted: 1,
+            pomodoroTarget: 3,
+            flashcardTarget: 15,
+            activeDeckId: 'skd1102',
+            decks: [
+                {
+                    id: 'skd1102',
+                    name: 'Kỹ năng làm việc nhóm (SKD1102)',
+                    cards: [
+                        {
+                            id: 'c1',
+                            q: 'Mô hình 5 giai đoạn phát triển nhóm của Bruce W. Tuckman gồm những giai đoạn nào?',
+                            a: '1. Hình thành (Forming) → 2. Bão táp (Storming) → 3. Chuẩn hóa (Norming) → 4. Thành công (Performing) → 5. Kết thúc (Adjourning).',
+                            mastered: true
+                        },
+                        {
+                            id: 'c2',
+                            q: 'Biện pháp "Chim Cú" trong giải quyết xung đột nhóm có đặc điểm gì?',
+                            a: 'Hợp tác (Win - Win): Dành thời gian lắng nghe, thấu hiểu quan điểm đối phương để tìm giải pháp bền vững có lợi cho cả hai bên.',
+                            mastered: true
+                        },
+                        {
+                            id: 'c3',
+                            q: 'Ba phong cách lãnh đạo theo mô hình của Kurt Lewin là gì?',
+                            a: '1. Phong cách Chuyên quyền (độc đoán) • 2. Phong cách Dân chủ (cộng tác) • 3. Phong cách Tự do (ủy quyền).',
+                            mastered: true
+                        },
+                        {
+                            id: 'c4',
+                            q: 'Ma trận Eisenhower phân loại công việc dựa trên 2 tiêu chí nào?',
+                            a: 'Mức độ Quan trọng (Important) và Mức độ Khẩn cấp (Urgent), chia thành 4 nhóm: Làm ngay, Lên kế hoạch, Ủy quyền, Tối giản.',
+                            mastered: true
+                        },
+                        {
+                            id: 'c5',
+                            q: 'Trong ma trận phân công trách nhiệm RACI, các chữ cái R - A - C - I viết tắt của từ gì?',
+                            a: 'R (Responsible - Người thực hiện), A (Accountable - Người phê duyệt cuối cùng), C (Consulted - Người tham vấn), I (Informed - Người nhận thông tin).',
+                            mastered: false
+                        },
+                        {
+                            id: 'c6',
+                            q: 'Nguyên tắc SMART trong xác định mục tiêu dự án gồm 5 yếu tố nào?',
+                            a: 'S - Specific (Cụ thể), M - Measurable (Đo lường được), A - Achievable (Khả thi), R - Realistic (Thực tế), T - Time-bound (Có thời hạn).',
+                            mastered: false
+                        }
+                    ]
+                },
+                {
+                    id: 'xstk',
+                    name: 'Xác suất thống kê (PTIT)',
+                    cards: [
+                        {
+                            id: 'x1',
+                            q: 'Công thức xác suất đầy đủ được áp dụng khi nào?',
+                            a: 'Khi biến cố A xảy ra đồng thời với một trong các biến cố thuộc hệ đầy đủ B1, B2, ..., Bn xung khắc từng đôi.',
+                            mastered: false
+                        },
+                        {
+                            id: 'x2',
+                            q: 'Kỳ vọng toán E(X) của biến ngẫu nhiên rời rạc đặc trưng cho điều gì?',
+                            a: 'Đặc trưng cho giá trị trung bình theo xác suất của biến ngẫu nhiên X.',
+                            mastered: false
+                        },
+                        {
+                            id: 'x3',
+                            q: 'Phân phối chuẩn tắc N(0, 1) có kỳ vọng và phương sai bằng bao nhiêu?',
+                            a: 'Kỳ vọng μ = 0 và Phương sai σ² = 1.',
+                            mastered: false
+                        }
+                    ]
+                },
+                {
+                    id: 'csdl',
+                    name: 'Cơ sở dữ liệu (Database)',
+                    cards: [
+                        {
+                            id: 'd1',
+                            q: 'Khóa chính (Primary Key) trong bảng cơ sở dữ liệu quan hệ có tính chất gì?',
+                            a: 'Xác định duy nhất mỗi bản ghi (row) trong bảng và không được phép chứa giá trị NULL.',
+                            mastered: false
+                        },
+                        {
+                            id: 'd2',
+                            q: 'Dạng chuẩn 3NF (Third Normal Form) yêu cầu điều kiện gì?',
+                            a: 'Quan hệ phải đạt chuẩn 2NF và không có thuộc tính không khóa nào phụ thuộc bắc cầu vào khóa chính.',
+                            mastered: false
+                        }
+                    ]
+                }
+            ],
+            schedules: [
+                {
+                    id: 's1',
+                    tag: 'CHƯƠNG 5',
+                    subject: 'Kỹ năng làm việc nhóm (SKD1102)',
+                    topic: 'Ôn tập Flashcard & chuẩn bị thuyết trình nhóm 1',
+                    dayIndex: 0, // Hôm nay
+                    time: '08:00',
+                    priority: 'high',
+                    completed: true,
+                    reminded: true
+                },
+                {
+                    id: 's2',
+                    tag: 'CHƯƠNG 2',
+                    subject: 'Xác suất thống kê',
+                    topic: 'Luyện tập 2 phiên Pomodoro giải bài tập biến ngẫu nhiên',
+                    dayIndex: 0,
+                    time: '14:00',
+                    priority: 'high',
+                    completed: false,
+                    reminded: false
+                },
+                {
+                    id: 's3',
+                    tag: 'CHƯƠNG 3',
+                    subject: 'Cơ sở dữ liệu',
+                    topic: 'Ôn tập 15 phút đại số quan hệ và chuẩn hóa lược đồ',
+                    dayIndex: 0,
+                    time: '20:30',
+                    priority: 'medium',
+                    completed: false,
+                    reminded: false
+                },
+                {
+                    id: 's4',
+                    tag: 'TỔNG ÔN',
+                    subject: 'Kỹ năng làm việc nhóm (SKD1102)',
+                    topic: 'Tự kiểm tra 20 thẻ Flashcard toàn bộ học phần',
+                    dayIndex: 1,
+                    time: '19:30',
+                    priority: 'medium',
+                    completed: false,
+                    reminded: false
+                }
+            ]
+        };
+
+        // Quản lý State chính với LocalStorage
+        let appState = loadState();
+        let currentTab = 'dashboard';
+        let currentCardIndex = 0;
+        let isCardFlipped = false;
+        let selectedDayIndex = 0;
+
+        // Trạng thái bộ đếm Pomodoro
+        let pomodoroMode = 'focus'; // 'focus' | 'break'
+        let pomodoroSeconds = 25 * 60;
+        let pomodoroTotalSeconds = 25 * 60;
+        let pomodoroInterval = null;
+        let isPomodoroRunning = false;
+
+        function loadState() {
+            try {
+                const saved = localStorage.getItem('studymate_ptit_state_v1');
+                if (saved) return JSON.parse(saved);
+            } catch (e) {
+                console.error('Lỗi đọc dữ liệu:', e);
+            }
+            return JSON.parse(JSON.stringify(DEFAULT_DATA));
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem('studymate_ptit_state_v1', JSON.stringify(appState));
+            } catch (e) {
+                console.error('Lỗi lưu dữ liệu:', e);
+            }
+            updateDashboardMetrics();
+        }
+
+        function resetDemoData() {
+            appState = JSON.parse(JSON.stringify(DEFAULT_DATA));
+            currentCardIndex = 0;
+            isCardFlipped = false;
+            saveState();
+            renderAll();
+            showToast('Đã khôi phục dữ liệu mẫu chuẩn báo cáo Nhóm 1!', 'info');
+        }
+
+        // ==========================================
+        // 2. HỆ THỐNG THÔNG BÁO TOAST & ÂM THANH NHẸ
+        // ==========================================
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const styles = {
+                success: 'bg-navy-900 text-white border-l-4 border-emerald-400',
+                info: 'bg-navy-900 text-white border-l-4 border-brand-500',
+                reminder: 'bg-brand-600 text-white border-l-4 border-amber-300'
+            };
+
+            const icons = {
+                success: 'check-circle-2',
+                info: 'info',
+                reminder: 'bell-ring'
+            };
+
+            toast.className = `${styles[type] || styles.info} pointer-events-auto rounded-2xl p-4 shadow-xl flex items-start gap-3 animate-tab`;
+            toast.innerHTML = `
+                <i data-lucide="${icons[type] || 'info'}" class="w-5 h-5 shrink-0 mt-0.5 text-amber-300"></i>
+                <div class="text-xs sm:text-sm font-medium leading-snug flex-1">${message}</div>
+                <button onclick="this.parentElement.remove()" class="text-white/60 hover:text-white">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            `;
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            setTimeout(() => {
+                if (toast.parentElement) {
+                    toast.style.opacity = '0';
+                    toast.style.transition = 'opacity 0.3s ease';
+                    setTimeout(() => toast.remove(), 300);
+                }
+            }, 4500);
+        }
+
+        function playGentleChime() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                const ctx = new AudioCtx();
+                const notes = [523.25, 659.25, 783.99]; // C5, E5, G5
+                notes.forEach((freq, idx) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.15);
+                    gain.gain.setValueAtTime(0.15, ctx.currentTime + idx * 0.15);
+                    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.15 + 0.6);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(ctx.currentTime + idx * 0.15);
+                    osc.stop(ctx.currentTime + idx * 0.15 + 0.65);
+                });
+            } catch (e) {
+                // Bỏ qua nếu trình duyệt chặn audio trước tương tác
+            }
+        }
+
+        // ==========================================
+        // 3. ĐIỀU HƯỚNG TAB (NAVIGATION)
+        // ==========================================
+        function switchTab(tabId) {
+            currentTab = tabId;
+            
+            // Ẩn toàn bộ nội dung tab
+            document.querySelectorAll('.tab-content').forEach(el => {
+                el.classList.add('hidden');
+            });
+            // Hiện tab được chọn
+            const target = document.getElementById(`tab-${tabId}`);
+            if (target) {
+                target.classList.remove('hidden');
+            }
+
+            // Cập nhật trạng thái nút Desktop
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                if (btn.dataset.tab === tabId) {
+                    btn.classList.add('bg-brand-600', 'text-white', 'shadow-sm');
+                    btn.classList.remove('text-blue-100', 'hover:bg-white/10');
+                } else {
+                    btn.classList.remove('bg-brand-600', 'text-white', 'shadow-sm');
+                    btn.classList.add('text-blue-100', 'hover:bg-white/10');
+                }
+            });
+
+            // Cập nhật trạng thái nút Mobile
+            document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+                if (btn.dataset.tab === tabId) {
+                    btn.classList.add('text-brand-600', 'bg-blue-50');
+                    btn.classList.remove('text-slate-500');
+                } else {
+                    btn.classList.remove('text-brand-600', 'bg-blue-50');
+                    btn.classList.add('text-slate-500');
+                }
+            });
+
+            if (tabId === 'flashcard') renderFlashcardView();
+            if (tabId === 'schedule') renderScheduleView();
+            if (tabId === 'dashboard') renderDashboardUpcoming();
+            
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // ==========================================
+        // 4. LOGIC TRANG CHỦ (DASHBOARD)
+        // ==========================================
+        function getTotalMasteredCards() {
+            let count = 0;
+            appState.decks.forEach(d => {
+                d.cards.forEach(c => { if (c.mastered) count++; });
+            });
+            return count;
+        }
+
+        function updateDashboardMetrics() {
+            const mastered = getTotalMasteredCards();
+            const pomoDone = appState.pomodoroCompleted;
+            const pomoTarget = appState.pomodoroTarget;
+            const cardTarget = appState.flashcardTarget;
+
+            // Tính % hoàn thành mục tiêu tổng hợp trong ngày
+            const pomoRatio = Math.min(pomoDone / pomoTarget, 1);
+            const cardRatio = Math.min(mastered / cardTarget, 1);
+            const overallPercent = Math.round(((pomoRatio + cardRatio) / 2) * 100);
+
+            document.getElementById('header-streak').textContent = `${appState.streak} ngày`;
+            document.getElementById('stat-streak').textContent = appState.streak;
+            document.getElementById('stat-pomodoro').textContent = `${pomoDone}/${pomoTarget}`;
+            document.getElementById('stat-flashcard').textContent = `${mastered}/${cardTarget}`;
+            document.getElementById('goal-summary-text').textContent = 
+                `Hoàn thành ${pomoDone}/${pomoTarget} phiên Pomodoro • Ôn ${mastered}/${cardTarget} thẻ Flashcard`;
+            document.getElementById('goal-percent-label').textContent = `${overallPercent}%`;
+            document.getElementById('goal-progress-bar').style.width = `${overallPercent}%`;
+
+            renderCycleDots();
+        }
+
+        function renderDashboardUpcoming() {
+            const container = document.getElementById('dashboard-upcoming-list');
+            const todaySchedules = appState.schedules.filter(s => s.dayIndex === 0);
+
+            if (todaySchedules.length === 0) {
+                container.innerHTML = `<div class="text-center py-6 text-sm text-slate-400">Hôm nay chưa có lịch ôn tập nào. Hãy thêm lịch mới nhé!</div>`;
+                return;
+            }
+
+            container.innerHTML = todaySchedules.map(item => `
+                <div class="flex items-center justify-between p-3.5 rounded-xl border ${item.completed ? 'bg-slate-50 border-slate-200/60 opacity-75' : 'bg-blue-50/40 border-blue-100'} gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <span class="px-2.5 py-1.5 rounded-lg bg-brand-600 text-white text-xs font-extrabold shrink-0">
+                            ${item.time}
+                        </span>
+                        <div class="min-w-0">
+                            <h4 class="text-sm font-bold text-navy-900 truncate ${item.completed ? 'line-through text-slate-500' : ''}">
+                                ${item.subject}
+                            </h4>
+                            <p class="text-xs text-slate-500 truncate">${item.topic}</p>
+                        </div>
+                    </div>
+                    <button onclick="toggleScheduleComplete('${item.id}')" class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${item.completed ? 'bg-emerald-100 text-emerald-700' : 'bg-white border border-slate-200 text-navy-900 hover:border-brand-400'}">
+                        ${item.completed ? '✓ Đã ôn' : 'Hoàn thành'}
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        // ==========================================
+        // 5. LOGIC FLASHCARD (3D FLIP + CRUD)
+        // ==========================================
+        function getActiveDeck() {
+            return appState.decks.find(d => d.id === appState.activeDeckId) || appState.decks[0];
+        }
+
+        function renderFlashcardView() {
+            const selector = document.getElementById('deck-selector');
+            selector.innerHTML = appState.decks.map(d => 
+                `<option value="${d.id}" ${d.id === appState.activeDeckId ? 'selected' : ''}>${d.name} (${d.cards.length} thẻ)</option>`
+            ).join('');
+
+            const deck = getActiveDeck();
+            if (currentCardIndex >= deck.cards.length) currentCardIndex = 0;
+
+            const card = deck.cards[currentCardIndex];
+            const inner = document.getElementById('flashcard-inner');
+            
+            // Reset góc xoay nếu đổi thẻ
+            if (isCardFlipped) {
+                inner.classList.add('rotate-y-180');
+            } else {
+                inner.classList.remove('rotate-y-180');
+            }
+
+            const masteredInDeck = deck.cards.filter(c => c.mastered).length;
+            document.getElementById('deck-mastered-count').textContent = `${masteredInDeck}/${deck.cards.length}`;
+            document.getElementById('card-counter').textContent = `${currentCardIndex + 1} / ${deck.cards.length}`;
+
+            if (card) {
+                document.getElementById('card-question-text').textContent = card.q;
+                document.getElementById('card-answer-text').textContent = card.a;
+
+                const statusBadge = document.getElementById('card-status-badge');
+                const markBtn = document.getElementById('btn-mark-mastered');
+
+                if (card.mastered) {
+                    statusBadge.innerHTML = `<i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-500"></i> <span class="text-emerald-600 font-bold">Đã thuộc</span>`;
+                    markBtn.className = 'bg-emerald-600 text-white py-3 px-4 rounded-xl font-semibold text-sm transition flex items-center justify-center gap-2 shadow-sm';
+                    markBtn.innerHTML = `<i data-lucide="check-circle-2" class="w-4 h-4"></i> Đã thuộc`;
+                } else {
+                    statusBadge.innerHTML = `<i data-lucide="circle" class="w-3.5 h-3.5"></i> Chưa thuộc`;
+                    markBtn.className = 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 py-3 px-4 rounded-xl font-semibold text-sm transition flex items-center justify-center gap-2 shadow-sm';
+                    markBtn.innerHTML = `<i data-lucide="check" class="w-4 h-4"></i> Đánh dấu thuộc`;
+                }
+            }
+            lucide.createIcons();
+        }
+
+        function flipCard() {
+            isCardFlipped = !isCardFlipped;
+            const inner = document.getElementById('flashcard-inner');
+            inner.classList.toggle('rotate-y-180', isCardFlipped);
+        }
+
+        function changeDeck(deckId) {
+            appState.activeDeckId = deckId;
+            currentCardIndex = 0;
+            isCardFlipped = false;
+            saveState();
+            renderFlashcardView();
+        }
+
+        function nextCard() {
+            const deck = getActiveDeck();
+            isCardFlipped = false;
+            currentCardIndex = (currentCardIndex + 1) % deck.cards.length;
+            renderFlashcardView();
+        }
+
+        function prevCard() {
+            const deck = getActiveDeck();
+            isCardFlipped = false;
+            currentCardIndex = (currentCardIndex - 1 + deck.cards.length) % deck.cards.length;
+            renderFlashcardView();
+        }
+
+        function toggleMasteredCard() {
+            const deck = getActiveDeck();
+            const card = deck.cards[currentCardIndex];
+            if (!card) return;
+
+            card.mastered = !card.mastered;
+            saveState();
+            renderFlashcardView();
+            if (card.mastered) {
+                showToast('Tuyệt vời! Đã cập nhật thẻ thuộc vào mục tiêu hôm nay.', 'success');
+            }
+        }
+
+        function shuffleDeck() {
+            const deck = getActiveDeck();
+            for (let i = deck.cards.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [deck.cards[i], deck.cards[j]] = [deck.cards[j], deck.cards[i]];
+            }
+            currentCardIndex = 0;
+            isCardFlipped = false;
+            saveState();
+            renderFlashcardView();
+            showToast('Đã trộn ngẫu nhiên thứ tự thẻ trong bộ môn!', 'info');
+        }
+
+        function openAddCardModal() {
+            const deckSelect = document.getElementById('new-card-deck');
+            deckSelect.innerHTML = appState.decks.map(d => 
+                `<option value="${d.id}" ${d.id === appState.activeDeckId ? 'selected' : ''}>${d.name}</option>`
+            ).join('');
+            document.getElementById('new-card-question').value = '';
+            document.getElementById('new-card-answer').value = '';
+            const modal = document.getElementById('modal-add-card');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function handleAddCard(e) {
+            e.preventDefault();
+            const deckId = document.getElementById('new-card-deck').value;
+            const q = document.getElementById('new-card-question').value.trim();
+            const a = document.getElementById('new-card-answer').value.trim();
+
+            if (!q || !a) return;
+
+            const deck = appState.decks.find(d => d.id === deckId);
+            if (deck) {
+                deck.cards.push({
+                    id: 'c_' + Date.now(),
+                    q,
+                    a,
+                    mastered: false
+                });
+                appState.activeDeckId = deckId;
+                currentCardIndex = deck.cards.length - 1;
+                isCardFlipped = false;
+                saveState();
+                renderFlashcardView();
+                closeModal('modal-add-card');
+                showToast('Đã thêm thẻ Flashcard mới thành công!', 'success');
+            }
+        }
+
+        // ==========================================
+        // 6. LOGIC POMODORO (REAL-TIME TIMER)
+        // ==========================================
+        const RING_CIRCUMFERENCE = 2 * Math.PI * 96; // ~603.19
+
+        function updatePomodoroDisplay() {
+            const mins = Math.floor(pomodoroSeconds / 60).toString().padStart(2, '0');
+            const secs = (pomodoroSeconds % 60).toString().padStart(2, '0');
+            document.getElementById('pomodoro-time-display').textContent = `${mins}:${secs}`;
+
+            const ratio = pomodoroSeconds / pomodoroTotalSeconds;
+            const offset = RING_CIRCUMFERENCE * (1 - ratio);
+            const ring = document.getElementById('pomodoro-ring');
+            ring.style.strokeDashoffset = offset;
+            ring.style.stroke = pomodoroMode === 'focus' ? '#2563EB' : '#10B981';
+
+            const pct = Math.round(ratio * 100);
+            document.getElementById('pomodoro-percent-text').textContent = `${pct}% thời gian còn lại`;
+        }
+
+        function setPomodoroMode(mode) {
+            pausePomodoroTimer();
+            pomodoroMode = mode;
+            pomodoroSeconds = mode === 'focus' ? 25 * 60 : 5 * 60;
+            pomodoroTotalSeconds = pomodoroSeconds;
+
+            const focusBtn = document.getElementById('mode-focus-btn');
+            const breakBtn = document.getElementById('mode-break-btn');
+            const statusTag = document.getElementById('pomodoro-status-tag');
+
+            if (mode === 'focus') {
+                focusBtn.className = 'px-4 py-2 rounded-lg text-sm font-bold transition bg-brand-600 text-white shadow-sm';
+                breakBtn.className = 'px-4 py-2 rounded-lg text-sm font-bold transition text-slate-600 hover:text-navy-900';
+                statusTag.className = 'text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-blue-50 text-brand-600 mb-1';
+                statusTag.textContent = 'Phiên tập trung 25p';
+            } else {
+                breakBtn.className = 'px-4 py-2 rounded-lg text-sm font-bold transition bg-emerald-600 text-white shadow-sm';
+                focusBtn.className = 'px-4 py-2 rounded-lg text-sm font-bold transition text-slate-600 hover:text-navy-900';
+                statusTag.className = 'text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 mb-1';
+                statusTag.textContent = 'Nghỉ ngắn 5p';
+            }
+            updatePomodoroDisplay();
+        }
+
+        function togglePomodoroTimer() {
+            if (isPomodoroRunning) {
+                pausePomodoroTimer();
+            } else {
+                startPomodoroTimer();
+            }
+        }
+
+        function startPomodoroTimer() {
+            if (isPomodoroRunning) return;
+            isPomodoroRunning = true;
+            const startBtn = document.getElementById('pomodoro-start-btn');
+            startBtn.innerHTML = `<i data-lucide="pause" class="w-4 h-4 fill-current"></i> Tạm dừng`;
+            startBtn.classList.replace('bg-brand-600', 'bg-amber-500');
+            startBtn.classList.replace('hover:bg-brand-700', 'hover:bg-amber-600');
+            
+            document.getElementById('pomodoro-status-tag').textContent = 
+                pomodoroMode === 'focus' ? 'Đang tập trung học...' : 'Đang nghỉ thư giãn...';
+            lucide.createIcons();
+
+            pomodoroInterval = setInterval(() => {
+                if (pomodoroSeconds > 0) {
+                    pomodoroSeconds--;
+                    updatePomodoroDisplay();
+                } else {
+                    finishPomodoroCycle();
+                }
+            }, 1000);
+        }
+
+        function pausePomodoroTimer() {
+            isPomodoroRunning = false;
+            clearInterval(pomodoroInterval);
+            const startBtn = document.getElementById('pomodoro-start-btn');
+            startBtn.innerHTML = `<i data-lucide="play" class="w-4 h-4 fill-current"></i> Bắt đầu`;
+            startBtn.classList.replace('bg-amber-500', 'bg-brand-600');
+            startBtn.classList.replace('hover:bg-amber-600', 'hover:bg-brand-700');
+            lucide.createIcons();
+        }
+
+        function resetPomodoroTimer() {
+            pausePomodoroTimer();
+            pomodoroSeconds = pomodoroMode === 'focus' ? 25 * 60 : 5 * 60;
+            pomodoroTotalSeconds = pomodoroSeconds;
+            document.getElementById('pomodoro-status-tag').textContent = 
+                pomodoroMode === 'focus' ? 'Sẵn sàng học' : 'Sẵn sàng nghỉ';
+            updatePomodoroDisplay();
+        }
+
+        function finishPomodoroCycle() {
+            pausePomodoroTimer();
+            playGentleChime();
+            if (pomodoroMode === 'focus') {
+                appState.pomodoroCompleted += 1;
+                saveState();
+                showToast('🎉 Chúc mừng! Bạn đã hoàn thành +1 phiên học Pomodoro!', 'success');
+                setPomodoroMode('break');
+            } else {
+                showToast('⏰ Hết giờ nghỉ ngắn! Sẵn sàng cho phiên học tiếp theo.', 'info');
+                setPomodoroMode('focus');
+            }
+        }
+
+        function completeSessionEarly() {
+            pomodoroSeconds = 0;
+            updatePomodoroDisplay();
+            finishPomodoroCycle();
+        }
+
+        function selectQuickTask(taskName) {
+            document.getElementById('pomodoro-task-input').value = taskName;
+            showToast(`Đã chọn nhiệm vụ: "${taskName}"`, 'info');
+        }
+
+        function renderCycleDots() {
+            const container = document.getElementById('cycle-dots');
+            if (!container) return;
+            const totalDots = Math.max(4, appState.pomodoroCompleted);
+            let html = '';
+            for (let i = 0; i < totalDots; i++) {
+                const done = i < appState.pomodoroCompleted;
+                html += `<span class="w-3 h-3 rounded-full ${done ? 'bg-brand-600 ring-2 ring-blue-200' : 'bg-slate-200'}" title="Phiên ${i + 1}"></span>`;
+            }
+            container.innerHTML = html;
+        }
+
+        // ==========================================
+        // 7. LOGIC LỊCH ÔN TẬP (STUDY SCHEDULE)
+        // ==========================================
+        function getWeekDays() {
+            const days = [];
+            const dayNames = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+            const now = new Date();
+            for (let i = 0; i < 7; i++) {
+                const d = new Date(now);
+                d.setDate(now.getDate() + i);
+                days.push({
+                    index: i,
+                    dayLabel: i === 0 ? 'Hôm nay' : dayNames[d.getDay()],
+                    dateNum: d.getDate(),
+                    fullLabel: `${dayNames[d.getDay()]}, ${d.getDate()}/${d.getMonth() + 1}`
+                });
+            }
+            return days;
+        }
+
+        function renderScheduleView() {
+            const days = getWeekDays();
+            const weekBar = document.getElementById('week-days-bar');
+            const selectedDayObj = days[selectedDayIndex] || days[0];
+            document.getElementById('selected-date-label').textContent = selectedDayObj.fullLabel;
+
+            weekBar.innerHTML = days.map(d => {
+                const isSelected = d.index === selectedDayIndex;
+                const count = appState.schedules.filter(s => s.dayIndex === d.index).length;
+                return `
+                    <button onclick="selectScheduleDay(${d.index})" class="flex flex-col items-center py-2.5 px-1 rounded-xl transition ${isSelected ? 'bg-brand-500 text-white shadow-md scale-105' : 'bg-white/5 hover:bg-white/15 text-blue-100'}">
+                        <span class="text-[11px] font-medium opacity-85">${d.dayLabel}</span>
+                        <span class="text-base sm:text-lg font-extrabold mt-0.5">${d.dateNum}</span>
+                        <span class="w-1.5 h-1.5 rounded-full mt-1 ${count > 0 ? (isSelected ? 'bg-amber-300' : 'bg-brand-400') : 'bg-transparent'}"></span>
+                    </button>
+                `;
+            }).join('');
+
+            const container = document.getElementById('schedule-list-container');
+            const list = appState.schedules
+                .filter(s => s.dayIndex === selectedDayIndex)
+                .sort((a, b) => a.time.localeCompare(b.time));
+
+            if (list.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-2xl p-8 text-center border border-slate-200/80">
+                        <div class="w-12 h-12 rounded-2xl bg-blue-50 text-brand-600 flex items-center justify-center mx-auto mb-3">
+                            <i data-lucide="calendar-plus" class="w-6 h-6"></i>
+                        </div>
+                        <h4 class="font-bold text-navy-900">Chưa có lịch ôn tập cho ngày này</h4>
+                        <p class="text-xs text-slate-500 mt-1 mb-4">Hãy thêm môn học cần ôn để duy trì nhịp độ học tập đều đặn.</p>
+                        <button onclick="openAddScheduleModal()" class="bg-brand-600 text-white px-4 py-2 rounded-xl text-xs font-bold hover:bg-brand-700 transition">
+                            + Thêm lịch ngay
+                        </button>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            const priorityBadges = {
+                high: '<span class="px-2 py-0.5 rounded-md bg-rose-50 text-rose-600 text-[11px] font-bold">Ưu tiên cao</span>',
+                medium: '<span class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-600 text-[11px] font-bold">Kế hoạch</span>',
+                low: '<span class="px-2 py-0.5 rounded-md bg-blue-50 text-brand-600 text-[11px] font-bold">Bổ sung</span>'
+            };
+
+            container.innerHTML = list.map(item => `
+                <div class="bg-white rounded-2xl p-4 sm:p-5 border ${item.completed ? 'border-slate-200/60 bg-slate-50/60' : 'border-slate-200/90 shadow-sm'} flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition">
+                    <div class="flex items-start sm:items-center gap-3.5">
+                        <div class="px-3 py-2 rounded-xl ${item.completed ? 'bg-slate-200 text-slate-500' : 'bg-brand-600 text-white'} font-extrabold text-xs sm:text-sm text-center shrink-0">
+                            <div>${item.time}</div>
+                            <div class="text-[10px] font-semibold opacity-85 uppercase mt-0.5">${item.tag || 'ÔN TẬP'}</div>
+                        </div>
+                        <div>
+                            <div class="flex flex-wrap items-center gap-2 mb-1">
+                                <h4 class="font-bold text-navy-900 text-sm sm:text-base ${item.completed ? 'line-through text-slate-400' : ''}">
+                                    ${item.subject}
+                                </h4>
+                                ${priorityBadges[item.priority] || ''}
+                            </div>
+                            <p class="text-xs sm:text-sm text-slate-500">${item.topic}</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2 self-end sm:self-center shrink-0">
+                        <button onclick="triggerReminder('${item.id}')" class="px-3 py-2 rounded-xl text-xs font-semibold border border-blue-200 bg-blue-50/60 text-brand-700 hover:bg-blue-100 transition flex items-center gap-1.5" title="Gửi thông báo nhắc bài ngay">
+                            <i data-lucide="bell" class="w-3.5 h-3.5"></i> Nhắc tôi
+                        </button>
+                        <button onclick="toggleScheduleComplete('${item.id}')" class="px-3 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 ${item.completed ? 'bg-emerald-600 text-white' : 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100'}">
+                            <i data-lucide="check" class="w-3.5 h-3.5"></i> ${item.completed ? 'Đã xong' : 'Xong'}
+                        </button>
+                        <button onclick="deleteSchedule('${item.id}')" class="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Xóa lịch">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function selectScheduleDay(dayIdx) {
+            selectedDayIndex = dayIdx;
+            renderScheduleView();
+        }
+
+        function triggerReminder(id) {
+            const item = appState.schedules.find(s => s.id === id);
+            if (!item) return;
+            playGentleChime();
+            showToast(`🔔 NHẮC LỊCH (${item.time}): Đến giờ ôn "${item.subject}" — ${item.topic}`, 'reminder');
+        }
+
+        function toggleScheduleComplete(id) {
+            const item = appState.schedules.find(s => s.id === id);
+            if (!item) return;
+            item.completed = !item.completed;
+            saveState();
+            renderScheduleView();
+            renderDashboardUpcoming();
+            if (item.completed) {
+                showToast(`Đã hoàn thành lịch ôn: ${item.subject}`, 'success');
+            }
+        }
+
+        function deleteSchedule(id) {
+            appState.schedules = appState.schedules.filter(s => s.id !== id);
+            saveState();
+            renderScheduleView();
+            renderDashboardUpcoming();
+            showToast('Đã xóa mục khỏi lịch ôn tập.', 'info');
+        }
+
+        function openAddScheduleModal() {
+            const days = getWeekDays();
+            const daySelect = document.getElementById('sched-day');
+            daySelect.innerHTML = days.map(d => 
+                `<option value="${d.index}" ${d.index === selectedDayIndex ? 'selected' : ''}>${d.fullLabel}</option>`
+            ).join('');
+
+            document.getElementById('sched-subject').value = '';
+            document.getElementById('sched-topic').value = '';
+            const modal = document.getElementById('modal-add-schedule');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function handleAddSchedule(e) {
+            e.preventDefault();
+            const subject = document.getElementById('sched-subject').value.trim();
+            const topic = document.getElementById('sched-topic').value.trim();
+            const dayIndex = parseInt(document.getElementById('sched-day').value, 10);
+            const time = document.getElementById('sched-time').value;
+            const priority = document.getElementById('sched-priority').value;
+
+            if (!subject || !topic) return;
+
+            appState.schedules.push({
+                id: 's_' + Date.now(),
+                tag: 'MỚI',
+                subject,
+                topic,
+                dayIndex,
+                time,
+                priority,
+                completed: false,
+                reminded: false
+            });
+
+            selectedDayIndex = dayIndex;
+            saveState();
+            renderScheduleView();
+            renderDashboardUpcoming();
+            closeModal('modal-add-schedule');
+            showToast(`Đã thêm lịch ôn tập "${subject}" lúc ${time}!`, 'success');
+        }
+
+        // ==========================================
+        // 8. TIỆN ÍCH CHUNG & KHỞI TẠO
+        // ==========================================
+        function closeModal(modalId) {
+            const modal = document.getElementById(modalId);
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function renderAll() {
+            updateDashboardMetrics();
+            renderDashboardUpcoming();
+            renderFlashcardView();
+            updatePomodoroDisplay();
+            renderScheduleView();
+            lucide.createIcons();
+        }
+
+        window.onload = function () {
+            renderAll();
+            switchTab('dashboard');
+        };
+    </script>
+</body>
+</html>
